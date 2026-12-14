@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CipherVault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">◈</span>
+        <div><strong>CipherVault</strong><small>Enkripsi hibrida RSA + AES-256</small></div>
+      </div>
+      <span class="pill">{{ host_label }}</span>
+    </header>
+
+    <nav class="nav" aria-label="Menu utama">
+      <button class="nav-btn is-active" data-view="keys">1 · Kunci</button>
+      <button class="nav-btn" data-view="encrypt">2 · Enkripsi</button>
+      <button class="nav-btn" data-view="decrypt">3 · Dekripsi</button>
+      <button class="nav-btn" data-view="history">4 · Riwayat</button>
+    </nav>
+
+    <main>
+      <section class="view" id="view-keys">
+        <h2>Buat pasangan kunci RSA</h2>
+        <p class="muted">Kunci publik dibagikan ke penerima. Kunci privat tetap rahasia.</p>
+        <form id="form-keys">
+          <fieldset class="chips">
+            <legend>Ukuran kunci (bit)</legend>
+            <label><input type="radio" name="bits" value="2048"><span>2048</span></label>
+            <label><input type="radio" name="bits" value="3072" checked><span>3072</span></label>
+            <label><input type="radio" name="bits" value="4096"><span>4096</span></label>
+          </fieldset>
+          <label class="field">Password kunci privat (opsional)
+            <input type="password" name="password" autocomplete="new-password">
+          </label>
+          <button class="btn" type="submit" data-label="Buat kunci">Buat kunci</button>
+        </form>
+      </section>
+
+      <section class="view" id="view-encrypt" hidden>
+        <h2>Enkripsi file</h2>
+        <p class="muted">Maksimal 10 MB. Hasilnya berakhiran .cvlt.</p>
+        <form id="form-encrypt">
+          <div class="dropzone" tabindex="0" data-idle="Seret file ke sini atau klik untuk memilih">
+            <input type="file" name="source" required data-limit>
+            <span class="dz-title">File sumber</span>
+            <span class="dz-label">Seret file ke sini atau klik untuk memilih</span>
+          </div>
+          <div class="dropzone" tabindex="0" data-idle="Pilih public.pem penerima">
+            <input type="file" name="public_key" accept=".pem" required>
+            <span class="dz-title">Kunci publik penerima</span>
+            <span class="dz-label">Pilih public.pem penerima</span>
+          </div>
+          <button class="btn" type="submit" data-label="Enkripsi">Enkripsi & unduh</button>
+        </form>
+      </section>
+
+      <section class="view" id="view-decrypt" hidden>
+        <h2>Dekripsi file</h2>
+        <p class="muted">Gunakan kunci privat yang berpasangan dengan kunci publik saat enkripsi.</p>
+        <form id="form-decrypt">
+          <div class="dropzone" tabindex="0" data-idle="Pilih file .cvlt">
+            <input type="file" name="cipher_file" accept=".cvlt" required data-limit>
+            <span class="dz-title">File terenkripsi</span>
+            <span class="dz-label">Pilih file .cvlt</span>
+          </div>
+          <div class="dropzone" tabindex="0" data-idle="Pilih private.pem">
+            <input type="file" name="private_key" accept=".pem" required>
+            <span class="dz-title">Kunci privat</span>
+            <span class="dz-label">Pilih private.pem</span>
+          </div>
+          <label class="field">Password kunci privat (jika ada)
+            <input type="password" name="password" autocomplete="off">
+          </label>
+          <button class="btn" type="submit" data-label="Dekripsi">Dekripsi & unduh</button>
+        </form>
+      </section>
+
+      <section class="view" id="view-history" hidden>
+        <div class="history-head">
+          <div>
+            <h2>Riwayat</h2>
+            <p class="muted">Catatan aktivitas enkripsi dan dekripsi. Isi file tidak disimpan.</p>
+          </div>
+          <button class="btn-ghost" id="history-clear" type="button">Hapus riwayat</button>
+        </div>
+        <div class="history-filter">
+          <button class="chip-btn is-on" data-filter="semua">Semua</button>
+          <button class="chip-btn" data-filter="kunci">Kunci</button>
+          <button class="chip-btn" data-filter="enkripsi">Enkripsi</button>
+          <button class="chip-btn" data-filter="dekripsi">Dekripsi</button>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+      </section>
+
+      <aside id="result" class="result" hidden>
+        <h3></h3>
+        <dl></dl>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

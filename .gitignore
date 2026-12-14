@@ -1,0 +1,5 @@
+.venv/
+history.json
+*.pem
+*.cvlt
+__pycache__/
