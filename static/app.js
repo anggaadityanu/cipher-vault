@@ -49,19 +49,22 @@ $$(".dropzone").forEach((zone) => {
   const label = $(".dz-label", zone);
 
   const render = () => {
-    const file = input.files[0];
-    if (!file) {
+    const files = Array.from(input.files);
+    if (!files.length) {
       label.textContent = zone.dataset.idle;
       zone.classList.remove("has-file");
       return;
     }
-    if (input.dataset.limit !== undefined && file.size > MAX_BYTES) {
-      toast(`${file.name} berukuran ${fmtBytes(file.size)}, melebihi 10 MB.`, "error");
+    const total = files.reduce((sum, f) => sum + f.size, 0);
+    if (input.dataset.limit !== undefined && total > MAX_BYTES) {
+      toast(`Total ukuran ${fmtBytes(total)} melebihi batas 10 MB.`, "error");
       input.value = "";
       render();
       return;
     }
-    label.textContent = `${file.name} · ${fmtBytes(file.size)}`;
+    label.textContent = files.length === 1
+      ? `${files[0].name} · ${fmtBytes(total)}`
+      : `${files.length} file · ${fmtBytes(total)}`;
     zone.classList.add("has-file");
   };
 
@@ -146,11 +149,13 @@ $("#form-encrypt").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
     const { res, blob, name } = await send(e.target, "/api/encrypt");
-    showResult("File terenkripsi", [
-      ["File asli", fmtBytes(Number(res.headers.get("X-Input-Bytes")))],
+    const count = Number(res.headers.get("X-File-Count") || 1);
+    showResult(count > 1 ? `${count} file terenkripsi` : "File terenkripsi", [
+      ["Jumlah file", String(count)],
+      ["Total file asli", fmtBytes(Number(res.headers.get("X-Input-Bytes")))],
       ["Hasil", fmtBytes(blob.size)],
       ["Waktu proses", `${res.headers.get("X-Elapsed-Ms") ?? "?"} ms`],
-      ["SHA-256 asli", res.headers.get("X-SHA256")],
+      ["SHA-256", res.headers.get("X-SHA256")],
       ["Berkas", name],
     ]);
     toast("Enkripsi selesai.");

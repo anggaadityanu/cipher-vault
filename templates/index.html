@@ -45,10 +45,10 @@
         <h2>Enkripsi file</h2>
         <p class="muted">Maksimal 10 MB. Hasilnya berakhiran .cvlt.</p>
         <form id="form-encrypt">
-          <div class="dropzone" tabindex="0" data-idle="Seret file ke sini atau klik untuk memilih">
-            <input type="file" name="source" required data-limit>
-            <span class="dz-title">File sumber</span>
-            <span class="dz-label">Seret file ke sini atau klik untuk memilih</span>
+          <div class="dropzone" tabindex="0" data-idle="Seret beberapa file ke sini atau klik untuk memilih">
+            <input type="file" name="source" multiple required data-limit>
+            <span class="dz-title">File sumber (bisa lebih dari satu)</span>
+            <span class="dz-label">Seret beberapa file ke sini atau klik untuk memilih</span>
           </div>
           <div class="dropzone" tabindex="0" data-idle="Pilih public.pem penerima">
             <input type="file" name="public_key" accept=".pem" required>

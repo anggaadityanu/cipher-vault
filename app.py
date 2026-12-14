@@ -4,6 +4,7 @@ import mimetypes
 import os
 import time
 import zipfile
+from datetime import datetime
 
 from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
@@ -31,6 +32,60 @@ def upload_name(field):
     if upload is None or not upload.filename:
         return "-"
     return secure_filename(upload.filename) or "-"
+
+
+def selected_uploads(field):
+    return [f for f in request.files.getlist(field) if f and f.filename]
+
+
+def history_label(uploads):
+    if not uploads:
+        return "-"
+    first = secure_filename(uploads[0].filename) or "-"
+    if len(uploads) == 1:
+        return first
+    return f"{first} (+{len(uploads) - 1} file lain)"
+
+
+def unique_name(base, used):
+    name, counter = base, 1
+    while name in used:
+        stem, dot, ext = base.rpartition(".")
+        name = f"{stem}_{counter}.{ext}" if dot else f"{base}_{counter}"
+        counter += 1
+    used.add(name)
+    return name
+
+
+def build_payload(uploads):
+    """Mengembalikan (data, nama, total_ukuran_asli, jumlah_file).
+
+    Satu file dikirim apa adanya. Beberapa file dibungkus ke dalam ZIP.
+    """
+    used = set()
+    items = []
+    total = 0
+    for upload in uploads:
+        data = upload.read()
+        total += len(data)
+        base = secure_filename(upload.filename) or "file"
+        items.append((unique_name(base, used), data))
+
+    if total == 0:
+        raise CipherError("File kosong.")
+    if total > MAX_BYTES:
+        raise CipherError("Total ukuran file melebihi batas 10 MB.")
+
+    if len(items) == 1:
+        name, data = items[0]
+        return data, name, total, 1
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in items:
+            archive.writestr(name, data)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return buffer.getvalue(), f"arsip-{stamp}.zip", total, len(items)
 
 
 def file_response(data, name, mimetype, started, extra_headers=None):
@@ -87,28 +142,35 @@ def api_keys():
 @app.post("/api/encrypt")
 def api_encrypt():
     started = time.perf_counter()
-    name = upload_name("source")
-    raw = b""
+    uploads = selected_uploads("source")
+    label = history_label(uploads)
     try:
-        raw = read_field("source", "File")
+        if not uploads:
+            raise CipherError("File belum dipilih.")
+        payload, name, total, count = build_payload(uploads)
         public_pem = read_field("public_key", "Kunci publik")
-        encrypted = encrypt_bytes(raw, public_pem, name)
+        encrypted = encrypt_bytes(payload, public_pem, name)
     except CipherError as error:
-        history.add("enkripsi", name, len(raw), 0, "gagal", str(error))
+        history.add("enkripsi", label, 0, 0, "gagal", str(error))
         return fail(str(error))
     except Exception:
         app.logger.exception("Enkripsi gagal")
-        history.add("enkripsi", name, len(raw), 0, "gagal", "Kesalahan server")
+        history.add("enkripsi", label, 0, 0, "gagal", "Kesalahan server")
         return fail("File tidak dapat diproses.", 500)
 
-    digest = hashlib.sha256(raw).hexdigest()
-    history.add("enkripsi", name, len(raw), len(encrypted), "berhasil", sha256=digest)
+    digest = hashlib.sha256(payload).hexdigest()
+    note = f"{count} file dibungkus ZIP" if count > 1 else None
+    history.add("enkripsi", name, total, len(encrypted), "berhasil", note, sha256=digest)
     return file_response(
         encrypted,
         name + EXT,
         "application/octet-stream",
         started,
-        {"X-Input-Bytes": str(len(raw)), "X-SHA256": digest},
+        {
+            "X-Input-Bytes": str(total),
+            "X-SHA256": digest,
+            "X-File-Count": str(count),
+        },
     )
 
 
